@@ -1,0 +1,27 @@
+name: Import from Hostinger
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save static copy of solangemagalhaes.com
+        run: |
+          wget --mirror --page-requisites --adjust-extension --convert-links --restrict-file-names=windows \
+            --no-host-directories -e robots=off --wait=0.2 \
+            --reject-regex '(wp-json|xmlrpc|/feed|wp-login|wp-admin|replytocom|/embed)' \
+            https://solangemagalhaes.com/ || true
+          rm -f robots.txt
+          touch .nojekyll
+          du -sh --exclude=.git .
+          find . -path ./.git -prune -o -type f -name '*.html' -print | wc -l
+          grep -rlI '<form' --include='*.html' . || true
+      - name: Save to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import static copy from Hostinger"
+          git push
